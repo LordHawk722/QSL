@@ -1,0 +1,356 @@
+% ==============================================================================
+%  业余无线电 QSL 卡片模板
+% ==============================================================================
+%  【编译器】XeLaTeX（必须，勿用 pdfLaTeX）：
+%            本机      xelatex QSL_BH4HVT.tex
+%            Overleaf Menu → Compiler → XeLaTeX
+%            TexPage  项目设置 → 编译器 → XeLaTeX
+%
+%  【文件依赖】本 tex 文件 + 同济 logo 图片（缺失时自动回退为文字）：
+%            同济logo.png  正面左上角标识（透明背景 PNG，直接置于蓝底之上）
+%
+%  【版面】双面卡片 140mm × 90mm（标准 QSL 尺寸）：
+%          第 1 页 = 正面（同济蓝视觉面）  第 2 页 = 背面（通联确认栏）
+%
+%  【打印】正面为满版蓝色，建议打印店「无边距」打印后裁切；
+%          家用打印机可 1:1 印在 A4 上再沿边框裁切；双面打印选「短边翻转」。
+%
+%  【自定义】见下方「模板变量」一节，改完重新编译即可；通联数据打印后手写。
+% ==============================================================================
+\documentclass{article}
+\usepackage[paperwidth=140mm,paperheight=90mm,margin=0mm]{geometry}
+\usepackage[fontset=none]{ctex}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{graphicx}
+
+% ------------------------------------------------------------------------------
+% 字体（自动回退：Windows 本机用系统字体；Overleaf / TexPage 等在线平台自动改用 Fandol / TeX Gyre）
+% ------------------------------------------------------------------------------
+\IfFontExistsTF{Arial}
+  {\setmainfont{Arial}\setsansfont{Arial}}
+  {\setmainfont{TeX Gyre Heros}\setsansfont{TeX Gyre Heros}}          % 拉丁字体
+\IfFontExistsTF{Microsoft YaHei}
+  {\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}
+  {\setCJKmainfont{FandolHei-Regular}\setCJKsansfont{FandolHei-Regular}} % 中文正文
+\IfFontExistsTF{KaiTi}
+  {\newCJKfontfamily\kaifont{KaiTi}}
+  {\newCJKfontfamily\kaifont{FandolKai-Regular}}                      % 楷体（签名区）
+\IfFontExistsTF{SimHei}
+  {\newCJKfontfamily\heifont{SimHei}}
+  {\newCJKfontfamily\heifont{FandolHei-Regular}}                      % 黑体（台名/印章）
+\IfFontExistsTF{Microsoft YaHei}
+  {\newCJKfontfamily\yhfont{Microsoft YaHei}}
+  {\newCJKfontfamily\yhfont{FandolHei-Regular}}                       % 中文标签
+
+% ------------------------------------------------------------------------------
+% 配色
+% ------------------------------------------------------------------------------
+\definecolor{TJBlue}{HTML}{003F87}    % 同济蓝（主色）
+\definecolor{TJTint}{HTML}{A9C3DF}    % 浅蓝（辅助线/次级文字）
+\definecolor{Cinnabar}{HTML}{B03A2E}  % 朱砂（印章红）
+\definecolor{RuleGrey}{HTML}{9AA9BB}  % 书写参考线/次要文字
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% ------------------------------------------------------------------------------
+% 模板变量（改这里即可换台/换址/换标）
+% ------------------------------------------------------------------------------
+\newcommand{\mycallsign}{BH4HVT}                       % 呼号
+\newcommand{\myUniv}{同济大学}                          % 学校名称（背面 QTH 底栏 / logo 缺失时的回退文字）
+\newcommand{\myQTH}{上海市杨浦区四平路1239号}            % 地址（背面底栏）
+\newcommand{\myEmail}{1393200587@qq.com}               % 电子邮箱（背面）
+\newcommand{\myITU}{44}                                % ITU 分区（上海 = 44）
+\newcommand{\myCQ}{24}                                 % CQ 分区（上海 = 24）
+\newcommand{\myGrid}{PM01rg}                           % 梅登海德网格（四平路校区）
+\newcommand{\tjlogo}{同济logo.png}                      % 同济 logo 文件（透明背景 PNG）
+
+% ------------------------------------------------------------------------------
+% 说明：背面表格中的通联数据（对方呼号、日期、时间、频率等）在打印后手写填写。
+% ------------------------------------------------------------------------------
+
+% ------------------------------------------------------------------------------
+% 摩尔斯电码条：根据 \mycallsign 自动生成（支持 A-Z、0-9、/）
+% 格宽 0.75mm：点=1 格、划=3 格，码内间隔 1 格，字母间隔 3 格。
+% 实现说明：\morse@dochar 用 \ifx 分支链把字符直接映射为字面量点划串，
+%          避免 \csname 查找返回控制序列（不展开）导致 \@tfor 只扫到单个 token。
+%          两遍扫描：第一遍统计总格数（用于居中），第二遍绘制。
+% ------------------------------------------------------------------------------
+\newcounter{morsex}       % 绘制时当前格位
+\newcounter{morsetotal}   % 总格数
+\makeatletter
+% 当前动作（由 \let 切换）：计数 / 绘制
+\def\morse@act{}
+% 每字符之后的字母间隔动作（由 \let 切换）
+\def\morse@gap{}
+% 分隔符（\morse@dochar 的单字符参数结束标记，需先定义）
+\def\morse@end{}
+% 字符 → 点划串（字面量，直接交给 \@tfor 逐个扫描）
+\def\morse@dochar#1{%
+  \ifx#1A \morse@act{.-}\else
+  \ifx#1B \morse@act{-...}\else
+  \ifx#1C \morse@act{-.-.}\else
+  \ifx#1D \morse@act{-..}\else
+  \ifx#1E \morse@act{.}\else
+  \ifx#1F \morse@act{..-.}\else
+  \ifx#1G \morse@act{--.}\else
+  \ifx#1H \morse@act{....}\else
+  \ifx#1I \morse@act{..}\else
+  \ifx#1J \morse@act{.---}\else
+  \ifx#1K \morse@act{-.-}\else
+  \ifx#1L \morse@act{.-..}\else
+  \ifx#1M \morse@act{--}\else
+  \ifx#1N \morse@act{-.}\else
+  \ifx#1O \morse@act{---}\else
+  \ifx#1P \morse@act{.--.}\else
+  \ifx#1Q \morse@act{--.-}\else
+  \ifx#1R \morse@act{.-.}\else
+  \ifx#1S \morse@act{...}\else
+  \ifx#1T \morse@act{-}\else
+  \ifx#1U \morse@act{..-}\else
+  \ifx#1V \morse@act{...-}\else
+  \ifx#1W \morse@act{.--}\else
+  \ifx#1X \morse@act{-..-}\else
+  \ifx#1Y \morse@act{-.--}\else
+  \ifx#1Z \morse@act{--..}\else
+  \ifx#10 \morse@act{-----}\else
+  \ifx#11 \morse@act{.----}\else
+  \ifx#12 \morse@act{..---}\else
+  \ifx#13 \morse@act{...--}\else
+  \ifx#14 \morse@act{....-}\else
+  \ifx#15 \morse@act{.....}\else
+  \ifx#16 \morse@act{-....}\else
+  \ifx#17 \morse@act{--...}\else
+  \ifx#18 \morse@act{---..}\else
+  \ifx#19 \morse@act{----.}\else
+  \ifx#1/ \morse@act{-..-.}\else
+  \fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi\fi}
+% 逐字符扫描呼号
+\def\morse@scan#1{%
+  \ifx#1\relax\else
+    \morse@dochar#1\morse@end
+    \morse@gap
+    \expandafter\morse@scan
+  \fi}
+% 第一遍：统计总格数（注意：\@tfor 的循环变量是宏，须用 \if 展开比较，\ifx 恒假）
+\def\morse@countelems#1{%
+  \@tfor\morse@c:=#1\do{%
+    \if\morse@c-\addtocounter{morsetotal}{4}\else\addtocounter{morsetotal}{2}\fi}}
+\def\morse@gapcount{\addtocounter{morsetotal}{2}}
+% 第二遍：绘制点划
+\def\morse@drawelems#1{%
+  \@tfor\morse@c:=#1\do{%
+    \if\morse@c-%
+      \fill[TJTint] ({\morse@start + \themorsex*0.75},19.3)%
+        rectangle ({\morse@start + \themorsex*0.75 + 2.25},19.75);
+      \addtocounter{morsex}{4}%
+    \else
+      \fill[TJTint] ({\morse@start + \themorsex*0.75},19.3)%
+        rectangle ({\morse@start + \themorsex*0.75 + 0.75},19.75);
+      \addtocounter{morsex}{2}%
+    \fi}}
+\def\morse@gapdraw{\addtocounter{morsex}{2}}
+% 主入口：\morsestrip{呼号}（在 tikzpicture 内调用，居中绘制；
+% 参数可为文字串或宏，先用 \expandafter 展开一次再逐字符扫描）
+\newcommand{\morsestrip}[1]{%
+  \setcounter{morsetotal}{-2}%
+  \let\morse@act\morse@countelems
+  \let\morse@gap\morse@gapcount
+  \expandafter\morse@scan#1\relax
+  \edef\morse@start{70 - \themorsetotal*0.75/2}%
+  \setcounter{morsex}{0}%
+  \let\morse@act\morse@drawelems
+  \let\morse@gap\morse@gapdraw
+  \expandafter\morse@scan#1\relax}
+\makeatother
+
+\begin{document}
+
+% ==============================================================================
+%  第 1 页 · 正面
+% ==============================================================================
+\noindent\begin{tikzpicture}[x=1mm,y=-1mm,every node/.style={inner sep=0pt,outer sep=0pt}]
+  % ---- 同济蓝满版底色 ----
+  \fill[TJBlue] (0,0) rectangle (140,90);
+  % ---- 细边框 ----
+  \draw[white,line width=0.3mm] (5,5) rectangle (135,85);
+  % ---- 裁切角标 ----
+  \draw[white,line width=0.15mm]
+    (2.7,5)--(5,5)  (5,2.7)--(5,5)
+    (135,5)--(137.3,5)  (135,2.7)--(135,5)
+    (2.7,85)--(5,85)  (5,87.3)--(5,85)
+    (135,85)--(137.3,85)  (135,87.3)--(135,85);
+  % ---- 左上 · 同济 logo（透明背景，直接置于蓝底上） ----
+  \IfFileExists{\tjlogo}
+    {\node[anchor=north west] at (8,8) {\includegraphics[width=38mm]{\tjlogo}};}
+    {\node[anchor=north west,white,font=\heifont\fontsize{11pt}{13pt}\selectfont]%
+       at (8,8) {\myUniv};}
+  % ---- 右上 · 建校年份 ----
+  \node[anchor=base east,white,%
+    font=\sffamily\fontsize{9pt}{11pt}\selectfont\addfontfeature{LetterSpace=3}]%
+    at (132,11.5) {EST. 1907};
+  \node[anchor=base east,text=TJTint,%
+    font=\sffamily\fontsize{6.5pt}{8pt}\selectfont\addfontfeature{LetterSpace=1.5}]%
+    at (132,16) {AMATEUR RADIO STATION};
+  % ---- 呼号（宽度 85mm，可改 \resizebox 第一参数） ----
+  \node[anchor=base,white] at (70,60) {\resizebox{85mm}{!}{\sffamily\bfseries\mycallsign}};
+  % ---- 分区行 ----
+  \node[anchor=base,text=TJTint,%
+    font=\sffamily\fontsize{7.5pt}{9pt}\selectfont\addfontfeature{LetterSpace=3}]%
+    at (70,67.5) {CQ ZONE \myCQ · ITU ZONE \myITU · GRID \myGrid};
+  % ---- 左下 · 卡片名 ----
+  \node[anchor=base west,white,%
+    font=\sffamily\fontsize{7pt}{8.5pt}\selectfont\addfontfeature{LetterSpace=4}]%
+    at (8,82) {QSL CARD};
+  % ---- 右下 · 朱印「同舟共济」（按传统印章读序：右上→右下→左上→左下） ----
+  \draw[white,line width=0.5mm] (117,70) rectangle (130,83);
+  \fill[Cinnabar] (117.5,70.5) rectangle (129.5,82.5);
+  \draw[white,line width=0.25mm]
+    (123.5,70.5)--(123.5,82.5)  (117.5,76.5)--(129.5,76.5);
+  \node[white,font=\heifont\fontsize{14pt}{14pt}\selectfont] at (126.5,73.5) {同}; % 右上
+  \node[white,font=\heifont\fontsize{14pt}{14pt}\selectfont] at (126.5,79.5) {舟}; % 右下
+  \node[white,font=\heifont\fontsize{14pt}{14pt}\selectfont] at (120.5,73.5) {共}; % 左上
+  \node[white,font=\heifont\fontsize{14pt}{14pt}\selectfont] at (120.5,79.5) {济}; % 左下
+\end{tikzpicture}
+\clearpage
+
+% ==============================================================================
+%  第 2 页 · 背面（中国标准 QSL 通联确认栏，6 行 × 8 列表格为基底）
+%  表格结构：
+%    第 1 行  DATE(跨3列)  TIME(跨2列)  MHZ   MOD   RST
+%    第 2 行  D M Y  UTC BJT  [MHz格跨2行] [MOD内容格跨2行] [RST格跨2行]
+%    第 3 行  (书写区)
+%    第 4 行  TRX(跨2列)  WATTS(跨2列)  ANT(跨2列)  PSE(跨2列)
+%    第 5 行  [TRX/WATTS/ANT 书写格各跨2行]        TRX QSL
+%    第 6 行  [    ……延续……    ]                  VY 73!
+% ==============================================================================
+\noindent\begin{tikzpicture}[x=1mm,y=-1mm,every node/.style={inner sep=0pt,outer sep=0pt}]
+  % ---- 满版白底（保证图片边界与纸张一致，防止整页偏移） ----
+  \fill[white] (0,0) rectangle (140,90);
+  % ---- 边框 ----
+  \draw[TJBlue,line width=0.3mm] (5,5) rectangle (135,85);
+  % ---- 台名（中英文，居中） ----
+  \node[anchor=base,text=TJBlue,font=\heifont\fontsize{11pt}{13pt}\selectfont]%
+    at (70,12.5) {中华人民共和国业余无线电台};
+  \node[anchor=base,text=RuleGrey,%
+    font=\sffamily\fontsize{6.5pt}{8pt}\selectfont\addfontfeature{LetterSpace=2}]%
+    at (70,16.8) {PERSONAL AMATEUR RADIO STATION OF P.R. CHINA};
+  % ---- 摩尔斯电码装饰条（由 \mycallsign 自动生成） ----
+  \morsestrip{\mycallsign}
+  % ---- 呼号（大号居中）+ 右侧 TO RADIO（参考标准 QSL 版式：呼号与对方呼号同排；
+  %      圆角方框与上方文字等宽，用于手写对方呼号） ----
+  \node[anchor=base,text=TJBlue,font=\sffamily\bfseries\fontsize{24pt}{28pt}\selectfont]%
+    at (70,27.8) {\mycallsign};
+  \node[anchor=base east,text=TJBlue] at (132,26.0)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont TO RADIO · {\yhfont 对方呼号}};
+  \draw[TJBlue,line width=0.3mm,rounded corners=1.5mm] (108,27.6) rectangle (132,33.6);
+
+  % ---- 确认类型行（整行居中，勾选框与文字间距收紧） ----
+  \node[anchor=base west,text=TJBlue] at (22.5,39.5)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont CONFIRMING · {\yhfont 确认}};
+  \draw[TJBlue,line width=0.3mm] (49.5,37.3) rectangle (52.5,40.3);
+  \node[anchor=base west,text=TJBlue] at (54,39.5)%
+    {\sffamily\bfseries\fontsize{6.5pt}{8pt}\selectfont OUR QSO · {\yhfont 双方通联}};
+  \draw[TJBlue,line width=0.3mm] (79.5,37.3) rectangle (82.5,40.3);
+  \node[anchor=base west,text=TJBlue] at (84,39.5)%
+    {\sffamily\bfseries\fontsize{6.5pt}{8pt}\selectfont YOUR SWL REPORT · {\yhfont 收听报告}};
+
+  % ==================== 6 行 × 8 列通联数据表格 ====================
+  % 列边界 x：8, 22, 32.5, 43, 57, 70, 91, 112, 132
+  % 行边界 y：41.5, 46.8, 52.1, 57.4, 62.7, 68.0, 73.3
+  % ---- 网格线（合并单元格处不画线） ----
+  % 竖向 · 第 1 行：DATE 跨 3 列、TIME 跨 2 列 → 只画组间分界
+  \foreach \x in {8,43,70,91,112,132}
+    \draw[TJBlue,line width=0.3mm] (\x,41.5)--(\x,46.8);
+  % 竖向 · 第 2~3 行：D/M/Y、UTC/BJT 为独立小格 → 画全分界
+  \foreach \x in {8,22,32.5,43,57,70,91,112,132}
+    \draw[TJBlue,line width=0.3mm] (\x,46.8)--(\x,57.4);
+  % 竖向 · 第 4~6 行：TRX/WATTS/ANT/PSE 各跨 2 列 → 只画组间分界
+  \foreach \x in {8,32.5,57,91,132}
+    \draw[TJBlue,line width=0.3mm] (\x,57.4)--(\x,73.3);
+  % 横向：41.5 / 46.8 / 57.4 / 62.7 / 73.3 为通线；
+  %      52.1 跳过 MHz 合并格(70~91)、MOD 内容格(91~112)与 RST 合并格(112~132)；
+  %      68.0 跳过 TRX/WATTS/ANT 合并书写格(8~91)
+  \foreach \y in {41.5,46.8,57.4,62.7,73.3}
+    \draw[TJBlue,line width=0.3mm] (8,\y)--(132,\y);
+  \draw[TJBlue,line width=0.3mm] (8,52.1)--(70,52.1);
+  \draw[TJBlue,line width=0.3mm] (91,68.0)--(132,68.0);
+
+  % ---- 第 1 行 · 表头（文字在单元格内居中） ----
+  \node[anchor=base,text=TJBlue] at (25.5,44.8)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont DATE · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 日期}};
+  \node[anchor=base,text=TJBlue] at (56.5,44.8)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont TIME · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 时间}};
+  \node[anchor=base,text=TJBlue] at (80.5,44.8)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont MHZ · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 频率}};
+  \node[anchor=base,text=TJBlue] at (101.5,44.8)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont MOD · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 模式}};
+  \node[anchor=base,text=TJBlue] at (122,44.8)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont RST · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 信号报告}};
+
+  % ---- 第 2 行 · 日期/时间字母位（各字母在单元格内居中） ----
+  \node[anchor=base,text=TJBlue] at (15,50.1)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont D · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 日}};
+  \node[anchor=base,text=TJBlue] at (27.25,50.1)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont M · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 月}};
+  \node[anchor=base,text=TJBlue] at (37.75,50.1)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont Y · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 年}};
+  \node[anchor=base,text=TJBlue] at (50,50.1)%
+    {\sffamily\bfseries\fontsize{6pt}{7.2pt}\selectfont UTC · {\yhfont\fontsize{5.5pt}{7pt}\selectfont 世界时}};
+  \node[anchor=base,text=TJBlue] at (63.5,50.1)%
+    {\sffamily\bfseries\fontsize{6pt}{7.2pt}\selectfont BJT · {\yhfont\fontsize{5.5pt}{7pt}\selectfont 北京时}};
+  % MOD 内容格（第 2~3 行合并）第 1 行：FM / SSB
+  \draw[TJBlue,line width=0.3mm] (92.5,47.9) rectangle (95.0,50.9);
+  \node[anchor=base west,text=TJBlue,font=\sffamily\bfseries\fontsize{6.5pt}{8pt}\selectfont] at (96.3,50.1) {FM};
+  \draw[TJBlue,line width=0.3mm] (102.8,47.9) rectangle (105.3,50.9);
+  \node[anchor=base west,text=TJBlue,font=\sffamily\bfseries\fontsize{6.5pt}{8pt}\selectfont] at (106.6,50.1) {SSB};
+
+  % ---- 第 3 行 · 手写区（留空，打印后填写） ----
+  % MOD 内容格第 2 行：CW / 其他模式（空勾选框）
+  \draw[TJBlue,line width=0.3mm] (92.5,53.3) rectangle (95.0,56.3);
+  \node[anchor=base west,text=TJBlue,font=\sffamily\bfseries\fontsize{6.5pt}{8pt}\selectfont] at (96.3,55.5) {CW};
+  \draw[TJBlue,line width=0.3mm] (102.8,53.3) rectangle (105.3,56.3);
+
+  % ---- 第 4 行 · 设备 / 功率 / 天线 / 回卡请求（各跨 2 列，文字居中） ----
+  \node[anchor=base,text=TJBlue] at (20.25,60.7)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont TRX · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 设备}};
+  \node[anchor=base,text=TJBlue] at (44.75,60.7)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont WATTS · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 功率}};
+  \node[anchor=base,text=TJBlue] at (74,60.7)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont ANT · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 天线}};
+  \draw[TJBlue,line width=0.3mm] (102.6,58.9) rectangle (105.6,61.4);
+  \node[anchor=base west,text=TJBlue] at (107.1,60.7)%
+    {\sffamily\bfseries\fontsize{6.5pt}{8pt}\selectfont PSE · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 请您回卡}};
+
+  % ---- 第 5 行 · 感谢回卡（TRX/WATTS/ANT 书写格与第 6 行合并） ----
+  \draw[TJBlue,line width=0.3mm] (95.9,64.2) rectangle (98.9,66.7);
+  \node[anchor=base west,text=TJBlue] at (100.4,65.9)%
+    {\sffamily\bfseries\fontsize{6.5pt}{8pt}\selectfont TRX QSL · {\yhfont\fontsize{6.5pt}{8pt}\selectfont 感谢您的卡片！}};
+
+  % ---- 第 6 行 · 祝福语 ----
+  \node[anchor=base,text=TJBlue,font=\kaifont\fontsize{8pt}{10pt}\selectfont]%
+    at (111.5,71.4) {VY 73! · 通联愉快！};
+
+  % ---- 操作员行 + 邮箱 ----
+  \node[anchor=base west,text=TJBlue] at (8,76.5)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont 操作员 · OP:};
+  \node[anchor=base west,text=TJBlue] at (68,76.5)%
+    {\sffamily\bfseries\fontsize{7pt}{8.4pt}\selectfont E-MAIL:};
+  \node[anchor=base west,text=TJBlue,font=\sffamily\fontsize{7pt}{8.4pt}\selectfont]%
+    at (82,76.5) {\myEmail};
+
+  % ---- 底栏 · 地址 / 分区 / 寄卡方式 ----
+  \node[anchor=base west,text=RuleGrey,font=\yhfont\fontsize{5.5pt}{7pt}\selectfont]%
+    at (8,82.5) {QTH: \myQTH · \myUniv};
+  \node[anchor=base west,text=RuleGrey,%
+    font=\sffamily\fontsize{5.5pt}{7pt}\selectfont]%
+    at (62,82.5) {ITU \myITU · CQ \myCQ · GRID \myGrid};
+  \node[anchor=base east,text=RuleGrey,font=\sffamily\fontsize{5.5pt}{7pt}\selectfont] at (96,82.5) {VIA};
+  \draw[RuleGrey,line width=0.3mm] (99,81.2) rectangle (101.5,83.2);
+  \node[anchor=base west,text=RuleGrey,font=\sffamily\fontsize{5.5pt}{7pt}\selectfont] at (103,82.5) {DIRECT};
+  \draw[RuleGrey,line width=0.3mm] (112,81.2) rectangle (114.5,83.2);
+  \node[anchor=base west,text=RuleGrey,font=\sffamily\fontsize{5.5pt}{7pt}\selectfont] at (116,82.5) {BURO};
+\end{tikzpicture}
+
+\end{document}
