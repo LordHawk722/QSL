@@ -3,8 +3,7 @@
 % ==============================================================================
 %  【编译器】XeLaTeX（必须，勿用 pdfLaTeX）：
 %            本机      xelatex QSL_BH4HVT.tex
-%            Overleaf Menu → Compiler → XeLaTeX
-%            TexPage  项目设置 → 编译器 → XeLaTeX
+%            TeXPage  设置 → 编译设置 → LaTeX 编译器 → XeLaTeX
 %
 %  【文件依赖】本 tex 文件 + 同济 logo 图片（缺失时自动回退为文字）：
 %            同济logo.png  正面左上角标识（透明背景 PNG，直接置于蓝底之上）
@@ -25,7 +24,7 @@
 \usepackage{graphicx}
 
 % ------------------------------------------------------------------------------
-% 字体（自动回退：Windows 本机用系统字体；Overleaf / TexPage 等在线平台自动改用 Fandol / TeX Gyre）
+% 字体（自动回退：Windows 本机用系统字体；Overleaf 自动改用 Fandol / TeX Gyre）
 % ------------------------------------------------------------------------------
 \IfFontExistsTF{Arial}
   {\setmainfont{Arial}\setsansfont{Arial}}
@@ -59,8 +58,8 @@
 % ------------------------------------------------------------------------------
 \newcommand{\mycallsign}{BH4HVT}                       % 呼号
 \newcommand{\myUniv}{同济大学}                          % 学校名称（背面 QTH 底栏 / logo 缺失时的回退文字）
-\newcommand{\myQTH}{上海市杨浦区四平路1239号}            % 地址（背面底栏）
-\newcommand{\myEmail}{1393200587@qq.com}               % 电子邮箱（背面）
+\newcommand{\myQTH}{上海市杨浦区四平路1239号}             % 地址（背面底栏）
+\newcommand{\myEmail}{testing@demo.com}                % 电子邮箱（背面）
 \newcommand{\myITU}{44}                                % ITU 分区（上海 = 44）
 \newcommand{\myCQ}{24}                                 % CQ 分区（上海 = 24）
 \newcommand{\myGrid}{PM01rg}                           % 梅登海德网格（四平路校区）
